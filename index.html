@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HIT BID - வாங்க போலாம்</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3d2fd1">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Thambi+2:wght@600;800&family=Mukta+Malar:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f4f8;--card:#fff;--ink:#141a33;--mute:#666d85;--line:#e3e5ee;--brand:#3d2fd1;--on:#fff;--soft:#ecebfc;--sun:#ffc531;--ok:#10895a;--map:#e4e9f2;--road:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0f1a;--card:#171a2a;--ink:#eef0fb;--mute:#9aa0bb;--line:#2a2e45;--brand:#8b7dff;--on:#0d0a2e;--soft:#23224a;--ok:#4cd39b;--map:#1d2234;--road:#2b314a}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.45 'Mukta Malar',sans-serif}
+#app{max-width:440px;margin:auto;padding-bottom:40px}
+h1,h2,h3,.big{font-family:'Baloo Thambi 2',sans-serif;line-height:1.25}
+.hero{background:linear-gradient(135deg,#2a1d9e,#5b3fe0);color:#fff;padding:14px 16px 46px;border-radius:0 0 30px 30px}
+.hero .row h1{font-size:25px;cursor:default;user-select:none}
+.hero .mode{display:flex;background:#ffffff26;border-radius:30px;padding:3px}
+.hero .mode button{background:transparent;color:#fff;padding:5px 12px;border-radius:30px;font-size:13px}
+.hero .mode button.sel{background:#fff;color:#2a1d9e}
+.hero p{opacity:.85;font-size:13px}
+main{padding:0 14px;margin-top:-32px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px;box-shadow:0 6px 18px #1417330d}
+h2{font-size:19px;margin:4px 0 10px}h3{font-size:16px;margin-bottom:6px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.row>button,.row>a{flex:none}
+.grow{flex:1;min-width:0}
+.mute{color:var(--mute);font-size:13px}
+button,.btn{font:700 15px 'Mukta Malar',sans-serif;border:0;border-radius:14px;padding:11px 14px;background:var(--soft);color:var(--ink);cursor:pointer;text-decoration:none;text-align:center;display:inline-block}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.p{background:var(--brand);color:var(--on)}.wa{background:#128c4a;color:#fff}
+.w{width:100%;display:block;padding:14px;font-size:17px;margin-top:8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:var(--soft);padding:5px;border-radius:18px;margin-bottom:10px}
+.seg button{background:transparent}.seg button.sel{background:var(--card);color:var(--brand);box-shadow:0 2px 8px #0002}
+label{display:block;font-size:13px;color:var(--mute);margin:9px 0 3px}
+select,input{width:100%;font:inherit;padding:11px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input[type=checkbox]{width:auto}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.grid button{background:var(--card);border:2px solid var(--line);padding:8px 4px;font-size:13px;line-height:1.3}
+.grid button.sel{border-color:var(--brand);background:var(--soft)}
+.grid small{display:block;color:var(--mute);font-weight:400;font-size:11px}
+.vs{width:100%;height:42px;display:block}
+.price{font-size:36px;font-weight:800}
+.av{width:62px;flex:none}
+.tag{font-size:11px;background:var(--sun);color:#3a2800;border-radius:20px;padding:1px 9px;font-weight:700;white-space:nowrap}
+.map{display:block;width:100%;border-radius:16px;background:var(--map);margin-top:10px}
+.otp{font-size:28px;letter-spacing:7px;font-weight:800;color:var(--brand)}
+.warn{color:#d2570b;font-size:13px;margin-top:6px}
+.steps{display:flex;gap:5px;margin-bottom:10px}.steps i{flex:1;height:6px;border-radius:6px;background:var(--line)}.steps i.on{background:var(--ok)}
+img{max-width:100%;border-radius:12px;margin-top:8px}
+.note{text-align:center;font-size:12px;color:var(--mute);margin-top:8px}
+#map{height:220px;border-radius:16px;margin-top:10px;background:var(--map);z-index:0}
+.sug button{display:block;width:100%;text-align:left;margin-top:5px;font-weight:600}
+.pl{display:flex;gap:6px}.pl input{flex:1;min-width:0}.pl button{flex:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
+<script>
+const V={auto:{n:'ஆட்டோ',k:'ride',base:30,km:14,c:'3 பேர்'},car:{n:'கார்',k:'ride',base:60,km:18,c:'4 பேர்'},bike:{n:'பைக்',k:'ride',base:20,km:7,c:'1 ஆள்'},
+w3:{n:'3 வீலர்',k:'goods',base:150,km:22,c:'500 கிலோ',L:30},ace:{n:'மினி (Ace)',k:'goods',base:220,km:26,c:'750 கிலோ',L:34},bolero:{n:'பொலிரோ பிக்கப்',k:'goods',base:350,km:30,c:'1.5 டன்',L:40},
+t407:{n:'407',k:'goods',base:600,km:38,c:'2.5 டன்',L:48},f14:{n:'14 அடி',k:'goods',base:900,km:45,c:'4 டன்',L:56},f17:{n:'17 அடி',k:'goods',base:1200,km:52,c:'5 டன்',L:62},
+f20:{n:'20 அடி',k:'goods',base:1600,km:60,c:'7 டன்',L:70},f22:{n:'22 அடி',k:'goods',base:2000,km:68,c:'10 டன்',L:76},f32:{n:'32 அடி',k:'goods',base:3500,km:90,c:'15 டன்',L:86},
+pbike:{n:'பைக் பார்சல்',k:'goods',base:30,km:8,c:'10 கிலோ'}};
+const wheel=(x,r=6)=>`<circle cx="${x}" cy="34" r="${r}" fill="#1b1f33"/><circle cx="${x}" cy="34" r="${r/2.5}" fill="#fff"/>`;
+function art(v,body){
+ let g;
+ if(v==='auto')g=`<path d="M28 33V18Q30 6 46 6H68Q78 8 82 22L86 33Z" fill="#ffc531"/><path d="M28 18Q30 6 46 6H68Q75 7 79 14H28Z" fill="#1b1f33"/><path d="M36 17H56V28H36ZM62 17H73L77 28H62Z" fill="#fff"/>${wheel(40)}${wheel(78)}`;
+ else if(v==='car')g=`<path d="M18 33V23L32 20L44 9H72L86 20L98 23V33Z" fill="#5b3fe0"/><path d="M39 20L47 12H57V20ZM61 12H70L80 20H61Z" fill="#fff"/>${wheel(36)}${wheel(82)}`;
+ else if(v==='bike'||v==='pbike')g=`<path d="M40 32L52 20H68L76 32M68 20L65 10H73" stroke="#5b3fe0" stroke-width="5" fill="none" stroke-linecap="round"/>${v==='pbike'?'<rect x="33" y="8" width="17" height="13" rx="2" fill="#ffc531"/>':'<rect x="47" y="15" width="17" height="6" rx="3" fill="#1b1f33"/>'}${wheel(40,8)}${wheel(78,8)}`;
+ else{const L=V[v].L,x=Math.round((116-L-24)/2),c=x+L+2;
+  g=(body==='container'?`<rect x="${x}" y="5" width="${L}" height="25" rx="2" fill="#5b3fe0"/><path d="${[1,2,3].map(i=>`M${x+L*i/4} 8V27`).join('')}" stroke="#fff" opacity=".45"/>`:`<path d="M${x} 17V30H${x+L}V17" fill="none" stroke="#5b3fe0" stroke-width="4"/><rect x="${x}" y="26" width="${L}" height="4" fill="#5b3fe0"/>`)+
+  `<path d="M${c} 30V11H${c+13}L${c+22} 21V30Z" fill="#ffc531"/><path d="M${c+4} 14H${c+12}L${c+18} 21H${c+4}Z" fill="#fff"/>${wheel(x+10)}${L>55?wheel(x+24):''}${wheel(c+12)}`}
+ return `<svg class="vs" viewBox="0 0 116 42" aria-hidden="true">${g}</svg>`;
+}
+
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const C=window.CONFIG||{};
+async function rpc(fn,args={}){
+ const r=await fetch(C.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify(args)});
+ const t=await r.text(),d=t?JSON.parse(t):null;
+ if(!r.ok)throw new Error(d&&d.message||'சர்வர் பிழை');return d;
+}
+let S={role:location.hash==='#admin'?'a':'c',kind:'ride',v:'auto',body:'open',from:null,to:null,fromq:'',toq:'',price:0,cname:get('cname',''),cphone:get('cphone',''),item:'',rname:'',rphone:'',helpers:0,sched:'',
+ ride:get('ride',null),view:null,token:get('token',null),drv:null,reg:false,dphone:'',dpin:'',dname:'',dv:'w3',dbody:'open',dno:'',bidamt:'',otp:'',pass:'',adm:null,pname:'',err:'',busy:false,pick:null,pos:null,cfg:{off:['bike','pbike'],pct:100},taps:0};
+
+/* map: one Leaflet instance, moved into each screen's slot */
+let M,layer,mapEl,fitted='';
+function showMap(points,line){
+ const slot=$('#mapslot');if(!slot||!window.L)return;
+ if(!M){mapEl=document.createElement('div');mapEl.id='map';slot.appendChild(mapEl);M=L.map(mapEl).setView([13.05,80.2],11);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(M);layer=L.layerGroup().addTo(M);
+  M.on('click',e=>{if(S.pick){const f=S.pick;S.pick=null;setPoint(f,e.latlng.lat,e.latlng.lng)}})}
+ else slot.appendChild(mapEl);
+ M.invalidateSize();layer.clearLayers();
+ points.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:9,color:'#fff',weight:3,fillColor:p.color,fillOpacity:1}).addTo(layer));
+ if(line&&points.length>1)L.polyline([[points[0].lat,points[0].lng],[points[1].lat,points[1].lng]],{color:'#3d2fd1',dashArray:'7 7'}).addTo(layer);
+ const key=points.slice(0,2).map(p=>p.lat.toFixed(4)+p.lng.toFixed(4)).join();
+ if(points.length&&key!==fitted){fitted=key;M.fitBounds(points.map(p=>[p.lat,p.lng]),{padding:[30,30],maxZoom:15})}
+}
+
+/* place search */
+const addr=p=>[p.name,p.street,p.district,p.city||p.county].filter((x,i,a)=>x&&a.indexOf(x)===i).join(', ');
+function setPlace(f,pl){S[f]=pl;S[f+'q']=pl.name;S.price=0;S.err='';render()}
+async function setPoint(f,lat,lng){
+ let name=`${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+ try{const j=await(await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lng}`)).json();if(j.features[0])name=addr(j.features[0].properties)||name}catch(e){}
+ setPlace(f,{name,lat,lng});
+}
+let timer,found=[],seq=0;
+function search(f,q){
+ clearTimeout(timer);const n=++seq;
+ const m=q.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);if(m)return setPoint(f,+m[1],+m[2]);
+ if(q.trim().length<3)return;
+ timer=setTimeout(async()=>{
+  const near=S.pos||S.from||{lat:13.05,lng:80.2};
+  const [saved,map]=await Promise.allSettled([rpc('places_search',{q:q.trim()}),
+   fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lat=${near.lat}&lon=${near.lng}&bbox=68,6,97.5,36`).then(r=>r.json())]);
+  if(n!==seq)return;
+  found=[...(saved.value||[]).map(p=>({...p,star:true})),...((map.value&&map.value.features)||[]).map(x=>({name:addr(x.properties),lat:x.geometry.coordinates[1],lng:x.geometry.coordinates[0]}))];
+  const box=$('#sug-'+f);if(box)box.innerHTML=found.map((p,i)=>`<button data-a="sug:${f}:${i}">${p.star?'⭐ ':'📍 '}${esc(p.name)}</button>`).join('')||'<p class="mute">கிடைக்கவில்லை. "மேப்ல வை" பயன்படுத்துங்க.</p>';
+ },600);
+}
+const picker=(f,l)=>`<label for="${f}q">${l}</label><div class="pl"><input id="${f}q" data-f="${f}q" value="${esc(S[f+'q'])}" placeholder="இடம் / கம்பெனி பேர் டைப் பண்ணுங்க" autocomplete="off"><button data-a="pick:${f}" class="${S.pick===f?'p':''}" aria-label="மேப்ல வை">🗺️</button></div><div class="sug" id="sug-${f}"></div>`;
+
+function locate(then){
+ if(!navigator.geolocation){S.err='இந்த போனில் GPS இல்லை.';return render()}
+ navigator.geolocation.getCurrentPosition(p=>then(p.coords.latitude,p.coords.longitude),()=>{S.err='Location அனுமதி கொடுங்க, GPS ஆன் செய்யுங்க.';render()},{enableHighAccuracy:true,timeout:15000});
+}
+const hav=(a,b)=>{const r=x=>x*Math.PI/180,d=Math.sin(r(b.lat-a.lat)/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(r(b.lng-a.lng)/2)**2;return 12742*Math.asin(Math.sqrt(d))};
+const km=()=>Math.max(1,Math.round(hav(S.from,S.to)*13)/10); /* road distance estimate */
+const goods=v=>V[v].k==='goods'&&v!=='pbike';
+const minFare=()=>{const x=V[S.v];return Math.round((x.base+x.km*km())*(goods(S.v)&&S.body==='container'?1.12:1)*S.cfg.pct/1000)*10+(x.k==='goods'?S.helpers*300:0)};
+const step=p=>Math.max(10,Math.round(p*.05/10)*10);
+const label=(v,b)=>V[v].n+(goods(v)?(b==='container'?' · கண்டெய்னர்':' · ஓபன்'):'');
+const opt=(a,c)=>a.map(([v,n])=>`<option value="${v}" ${v==c?'selected':''}>${n}</option>`).join('');
+const field=(f,l,x='')=>`<label for="${f}">${l}</label><input id="${f}" data-f="${f}" value="${esc(S[f])}" ${x}>`;
+const err=()=>S.err?`<p class="warn" role="alert">${esc(S.err)}</p>`:'';
+const wa=(num,msg,text)=>`<a class="btn wa w" target="_blank" rel="noopener" href="https://wa.me/91${esc(num)}?text=${encodeURIComponent(msg)}">${text}</a>`;
+const nav=(lat,lng,text)=>`<a class="btn w" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${+lat},${+lng}">${text}</a>`;
+const doneMsg=(r,d)=>`✅ ${V[r.vtype].k==='goods'?'உங்க பார்சல் டெலிவரி ஆயிடுச்சு':'உங்க பயணம் முடிந்தது'}.\n${r.from_name} → ${r.to_name}\nடிரைவர்: ${d.name} (${d.vno})\nதொகை: ₹${r.amount}\n- வாங்க போலாம்`;
+const info=r=>`<div>🟢 ${esc(r.from_name)}<br>🔴 ${esc(r.to_name)}</div><div class="mute">${+r.km} கி.மீ (சுமார்)${r.item?' · 📦 '+esc(r.item):''}${r.helpers?' · லோடுமேன் '+r.helpers:''}${r.sched?' · 🕒 '+esc(r.sched.replace('T',' ')):''}</div>`;
+
+function booking(){
+ const l=Object.keys(V).filter(v=>V[v].k===S.kind&&!S.cfg.off.includes(v));if(!l.includes(S.v))S.v=l[0]||'';
+ const ok=S.from&&S.to&&S.v;if(ok)S.price=Math.max(S.price,minFare());
+ return `<div class="card"><div class="seg"><button data-a="kind:ride" class="${S.kind==='ride'?'sel':''}">🧍 பயணம்</button><button data-a="kind:goods" class="${S.kind==='goods'?'sel':''}">📦 பார்சல் / லோடு</button></div>
+ ${picker('from','🟢 எடுக்கும் இடம்')}<button class="w" data-a="here">📍 Current Location</button>${picker('to','🔴 சேர வேண்டிய இடம்')}
+ ${S.pick?'<p class="warn">கீழே மேப்ல அந்த இடத்தைத் தொடுங்க.</p>':''}<div id="mapslot"></div></div>
+ <h2>வண்டி தேர்வு</h2>${S.v&&goods(S.v)?`<div class="seg"><button data-a="body:open" class="${S.body==='open'?'sel':''}">ஓபன் பாடி</button><button data-a="body:container" class="${S.body==='container'?'sel':''}">கண்டெய்னர்</button></div>`:''}
+ <div class="grid">${l.map(v=>`<button data-a="v:${v}" class="${v===S.v?'sel':''}">${art(v,S.body)}${V[v].n}<small>${V[v].c}</small></button>`).join('')}</div>
+ <div class="card">${field('cname','உங்க பெயர்')}${field('cphone','உங்க WhatsApp எண்','inputmode="tel" maxlength="10"')}
+ ${S.kind==='goods'?`${field('item','என்ன பொருள்?')}${field('rname','பெறுபவர் பெயர்')}${field('rphone','பெறுபவர் எண்','inputmode="tel" maxlength="10"')}<label for="helpers">லோடுமேன் (ஒருவருக்கு ₹300)</label><select id="helpers" data-f="helpers">${opt([[0,'வேண்டாம்'],[1,'1'],[2,'2'],[3,'3']],S.helpers)}</select>`:''}
+ ${field('sched','பிறகு வேண்டுமென்றால் நேரம் (விருப்பம்)','type="datetime-local"')}</div>
+ <div class="card">${ok?`<div class="mute">உங்க ரேட் · குறைந்தபட்சம் ₹${minFare()} · சுமார் ${km()} கி.மீ</div><div class="row"><button data-a="p:-1">−</button><span class="big price">₹${S.price}</span><button data-a="p:1">+</button></div>`:'<p class="mute">இரண்டு இடங்களையும் பட்டியலில் இருந்து தேர்ந்தெடுங்க.</p>'}${err()}<button class="p w" data-a="find" ${ok?'':'disabled'}>டிரைவர்களிடம் ரேட் கேள்</button></div>`;
+}
+function trip(){
+ if(!S.view)return `<div class="card"><p class="mute">ஏற்றுகிறது…</p>${err()}<button class="w" data-a="clear">புதிய புக்கிங்</button></div>`;
+ const {ride:r,bids,driver:d}=S.view;
+ if(r.status==='cancelled')return '<div class="card"><h3>ரத்து செய்யப்பட்டது</h3><button class="p w" data-a="clear">புதிய புக்கிங்</button></div>';
+ if(r.status==='open')return `<div class="card">${info(r)}<div class="mute">உங்க ரேட் ₹${r.price}</div></div><h2>${bids.length?bids.length+' டிரைவர்கள் ரேட் சொன்னாங்க':'டிரைவர்களுக்கு அனுப்பப்பட்டது. காத்திருங்க…'}</h2>
+  ${bids.map((b,i)=>`<div class="card row"><div class="av">${art(r.vtype,r.body)}</div><div class="grow"><b>${esc(b.name)}</b><div class="mute">${esc(b.vno)}</div>${i===0?'<span class="tag">குறைந்த ரேட்</span>':''}</div><div class="big">₹${b.amount}</div><button class="p" data-a="choose:${b.id}">தேர்வு</button></div>`).join('')}${err()}<button class="w" data-a="cancel">ரத்து செய்</button>`;
+ const n=['assigned','going','done'].indexOf(r.status);
+ return `<div class="card"><div class="steps">${[0,1,2].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div><h2>${['டிரைவர் வருகிறார்','பயணத்தில் இருக்கிறது','✅ வெற்றிகரமாகச் சேர்ந்தது'][n]}</h2>${info(r)}<div id="mapslot"></div></div>
+ <div class="card row"><div class="av">${art(r.vtype,r.body)}</div><div class="grow"><b>${esc(d.name)}</b><div class="mute">${esc(d.vno)}</div></div><div class="big">₹${r.amount}</div></div>
+ ${r.status==='done'?`<div class="card">${wa(r.cphone,doneMsg(r,d),'WhatsApp-ல் ரசீது')}<button class="p w" data-a="clear">புதிய புக்கிங்</button></div>`:
+ `<div class="card"><div class="mute">🔒 ${n?'டெலிவரி OTP: சேர்ந்த பிறகு மட்டும் சொல்லுங்க':'பிக்கப் OTP: வண்டி வந்ததும் சொல்லுங்க'}</div><div class="otp">${n?r.otp2:r.otp1}</div><a class="btn w" href="tel:+91${esc(d.phone)}">📞 டிரைவருக்கு கால்</a>
+ ${V[r.vtype].k==='goods'&&r.rphone?wa(r.rphone,`உங்களுக்கு பார்சல் வருகிறது. டிரைவர் ${d.name}, ${d.vno}, ${d.phone}. டெலிவரி OTP: ${r.otp2}`,'பெறுபவருக்கு OTP அனுப்பு'):''}${n?'':'<button class="w" data-a="cancel">ரத்து செய்</button>'}<p class="note">அவசரத்துக்கு: 112</p></div>`}`;
+}
+function driver(){
+ if(!S.token)return `<div class="card"><div class="seg"><button data-a="reg:0" class="${S.reg?'':'sel'}">லாகின்</button><button data-a="reg:1" class="${S.reg?'sel':''}">புதிய பதிவு</button></div>
+  ${S.reg?field('dname','பெயர்'):''}${field('dphone','மொபைல் எண்','inputmode="tel" maxlength="10"')}${field('dpin',S.reg?'PIN அமைக்கவும் (4-6 இலக்கம்)':'PIN','type="password" inputmode="numeric" maxlength="6"')}
+  ${S.reg?`<label for="dv">வண்டி</label><select id="dv" data-f="dv">${opt(Object.keys(V).filter(v=>!S.cfg.off.includes(v)).map(v=>[v,V[v].n]),S.dv)}</select>${goods(S.dv)?`<label for="dbody">பாடி</label><select id="dbody" data-f="dbody">${opt([['open','ஓபன்'],['container','கண்டெய்னர்']],S.dbody)}</select>`:''}${field('dno','வண்டி எண்')}`:''}
+  ${err()}<button class="p w" data-a="${S.reg?'register':'login'}">${S.reg?'பதிவு செய்':'உள்ளே போ'}</button></div>`;
+ const x=S.drv;if(!x)return `<div class="card"><p class="mute">ஏற்றுகிறது…</p>${err()}<button class="w" data-a="logout">வெளியேறு</button></div>`;
+ const {me,active:r,open,stats}=x;
+ let h=`<div class="card row"><div class="av">${art(me.vtype,me.body)}</div><div class="grow"><b>${esc(me.name)}</b><div class="mute">${label(me.vtype,me.body)} · ${esc(me.vno)}</div></div><button data-a="logout">வெளியேறு</button></div>`;
+ if(!me.approved)return h+'<div class="card"><h3>⏳ ஒப்புதலுக்குக் காத்திருக்கிறது</h3></div>';
+ h+=`<div class="card row"><div><div class="mute">ட்ரிப்</div><b class="big">${stats.trips}</b></div><div><div class="mute">வருமானம்</div><b class="big">₹${stats.total}</b></div><div class="mute">${S.pos?'📍 GPS ஆன்':'GPS காத்திருக்கு'}</div></div>`;
+ if(r){
+  const going=r.status!=='assigned';
+  if(r.status==='done')h+=`<div class="card"><h3>✅ முடிந்தது · ₹${r.amount}</h3>${info(r)}${wa(r.cphone,doneMsg(r,me),'WhatsApp-ல் கஸ்டமருக்கு அனுப்பு')}</div>`;
+  else h+=`<div class="card"><h3>✅ உங்களைத் தேர்ந்தெடுத்தார் · ₹${r.amount}</h3>${info(r)}<div class="mute">${esc(r.cname)}${r.rname?' → '+esc(r.rname):''}</div><div id="mapslot"></div>
+  <a class="btn w" href="tel:+91${esc(going&&r.rphone?r.rphone:r.cphone)}">📞 கால்</a>${going?nav(r.to_lat,r.to_lng,'🧭 சேரும் இடத்துக்கு வழி'):nav(r.from_lat,r.from_lng,'🧭 எடுக்கும் இடத்துக்கு வழி')}
+  ${field('otp',going?'டெலிவரி OTP':'பிக்கப் OTP','inputmode="numeric" maxlength="4"')}${err()}<button class="p w" data-a="otp:${esc(r.id)}">${going?'சேர்த்துவிட்டேன்':'தொடங்கு'}</button><p class="note">ட்ராக்கிங்குக்கு இந்த ஸ்கிரீனைத் திறந்தே வையுங்க.</p></div>`;
+  if(r.status!=='done')return h;
+ }
+ return h+(open.length?open.map(o=>`<div class="card"><span class="tag">புதிய ஆர்டர்</span>${info(o)}<div class="row"><span class="price big">₹${o.price}</span>${S.pos?`<span class="mute">${hav(S.pos,{lat:o.from_lat,lng:o.from_lng}).toFixed(1)} கி.மீ தூரத்தில்</span>`:''}</div>${o.mine?`<b>உங்க ரேட் ₹${o.mine} அனுப்பியாச்சு</b>`:''}
+  <div class="seg">${[0,1,2,3].map(i=>{const a=o.price+i*step(o.price);return `<button data-a="bid:${esc(o.id)}:${a}">₹${a}</button>`}).join('')}</div></div>`).join(''):'<p class="card mute">புதிய ஆர்டர் இல்லை. வந்ததும் இங்கே தெரியும்.</p>')+err();
+}
+function admin(){
+ const a=S.adm;
+ if(!a)return `<div class="card"><h2>🔐 Owner லாகின்</h2>${field('pass','Admin password','type="password"')}${err()}<button class="p w" data-a="admin">உள்ளே போ</button><button class="w" data-a="role:c">திரும்பு</button></div>`;
+ return `<div class="card"><h3>டிரைவர்கள்</h3>${a.drivers.map(d=>`<div class="row" style="margin-top:8px"><div class="grow"><b>${esc(d.name)}</b><div class="mute">${esc(d.phone)} · ${label(d.vtype,d.body)} · ${esc(d.vno)}</div></div><button class="${d.approved?'':'p'}" data-a="approve:${esc(d.id)}:${d.approved?0:1}">${d.approved?'நிறுத்து':'ஒப்புதல்'}</button></div>`).join('')||'<p class="mute">பதிவு இல்லை.</p>'}</div>
+ <div class="card"><h3>கம்பெனி / இடம் சேமி (${a.places})</h3>${picker('from','இடத்தைத் தேடுங்க அல்லது மேப்ல வையுங்க')}<button class="w" data-a="here">📍 Current Location</button><div id="mapslot"></div>${field('pname','என்ன பேரில் சேமிக்க?')}<button class="p w" data-a="save">சேமி</button>${err()}</div>
+ <div class="card"><h3>வண்டி வகைகள்</h3>${Object.keys(V).map(v=>`<div class="row" style="margin-top:6px"><span>${V[v].n}</span><button class="${S.cfg.off.includes(v)?'':'p'}" data-a="tog:${v}">${S.cfg.off.includes(v)?'OFF':'ON'}</button></div>`).join('')}
+ <div class="row" style="margin-top:10px"><button data-a="pct:-10">− 10%</button><b>கட்டணம் ${S.cfg.pct}%</b><button data-a="pct:10">+ 10%</button></div></div>
+ <div class="card"><h3>சமீபத்திய புக்கிங்</h3>${a.rides.map(r=>`<div style="margin-top:8px"><b>${esc(r.cname)} · ${esc(r.cphone)} · ₹${r.amount||r.price}</b><div class="mute">${esc(r.from_name)} → ${esc(r.to_name)} · ${esc(r.status)}</div></div>`).join('')}</div><button class="w" data-a="role:c">Admin மூடு</button>`;
+}
+function render(){
+ const f=document.activeElement,id=f&&f.id,pos=f&&f.selectionStart;
+ const body=!C.url||!C.key?'<div class="card"><h3>அமைப்பு முடியவில்லை</h3><p class="mute">config.js-ல் Supabase URL, anon key சேர்க்கவும்.</p></div>':S.role==='c'?(S.ride?trip():booking()):S.role==='d'?driver():admin();
+ $('#app').innerHTML=`<div class="hero"><div class="row"><h1 data-a="logo">வாங்க போலாம்</h1>${S.role==='a'?'':`<div class="mode"><button data-a="role:c" class="${S.role==='c'?'sel':''}">கஸ்டமர்</button><button data-a="role:d" class="${S.role==='d'?'sel':''}">டிரைவர்</button></div>`}</div><p>உங்க ரேட், உங்க தேர்வு · சோதனை வெர்ஷன்</p></div><main>${body}</main>`;
+ const el=id&&document.getElementById(id);if(el){el.focus({preventScroll:true});try{el.setSelectionRange(pos,pos)}catch(e){}}
+ if(S.role==='c'&&!S.ride||S.role==='a'&&S.adm){const p=[];if(S.from)p.push({...S.from,color:'#10895a'});if(S.to&&S.role==='c')p.push({...S.to,color:'#e5484d'});showMap(p,true)}
+ else{const r=S.role==='c'?S.view&&S.view.ride:S.drv&&S.drv.active;if(r&&$('#mapslot')){const p=[{lat:r.from_lat,lng:r.from_lng,color:'#10895a'},{lat:r.to_lat,lng:r.to_lng,color:'#e5484d'}];
+  const d=S.role==='c'?S.view.driver:S.pos;if(d&&d.lat)p.push({lat:d.lat,lng:d.lng,color:'#ffc531'});showMap(p,true)}}
+}
+
+/* polling */
+let last='',polling=false,openCount=0;
+async function poll(){
+ if(polling||!C.url)return;polling=true;
+ try{
+  if(S.role==='c'&&S.ride){const id=S.ride.id,v=await rpc('ride_view',{p_id:id,p_secret:S.ride.secret});if(S.ride&&S.ride.id===id){if(!v){S.ride=null;put('ride',null)}S.view=v;const j=JSON.stringify(v);if(j!==last){last=j;render()}}}
+  else if(S.role==='d'&&S.token){const t=S.token,v=await rpc('driver_poll',{p_token:t,p_lat:S.pos?S.pos.lat:null,p_lng:S.pos?S.pos.lng:null});if(S.token===t){if(!v){S.token=null;put('token',null)}
+   if(v&&v.open.length>openCount&&navigator.vibrate)navigator.vibrate(300);openCount=v?v.open.length:0;S.drv=v;const j=JSON.stringify([v,S.pos&&S.pos.lat.toFixed(4),S.pos&&S.pos.lng.toFixed(4)]);if(j!==last){last=j;render()}}}
+ }catch(e){}
+ polling=false;
+}
+let watch;
+function gps(on){
+ if(on&&!watch&&navigator.geolocation)watch=navigator.geolocation.watchPosition(p=>{S.pos={lat:p.coords.latitude,lng:p.coords.longitude}},()=>{},{enableHighAccuracy:true});
+ if(!on&&watch){navigator.geolocation.clearWatch(watch);watch=null;S.pos=null}
+}
+
+async function act(a,x,y){
+ if(a==='logo'){if(++S.taps<5)return;S.taps=0;S.role='a';S.from=null;S.fromq=''}
+ else if(a==='role'){if(S.role==='a'){S.from=null;S.fromq=''}S.role=x;last='';if(x!=='a'){S.adm=null;S.pass=''}if(x==='d'&&S.token)gps(true)}
+ else if(a==='kind'){S.kind=x;S.price=0}else if(a==='v'){S.v=x;S.price=0}else if(a==='body'){S.body=x;S.price=0}
+ else if(a==='p')S.price=Math.max(minFare(),S.price+x*step(S.price));
+ else if(a==='sug'){seq++;return setPlace(x,found[y])}
+ else if(a==='pick')S.pick=S.pick===x?null:x;
+ else if(a==='here')return locate((lat,lng)=>{S.pos={lat,lng};setPoint('from',lat,lng)});
+ else if(a==='find'){
+  if(!S.cname.trim()||!/^[6-9]\d{9}$/.test(S.cphone))throw new Error('பெயரும் 10 இலக்க எண்ணும் கொடுங்க.');
+  if(S.kind==='goods'&&(!S.item.trim()||!S.rname.trim()||!/^[6-9]\d{9}$/.test(S.rphone)))throw new Error('பொருள், பெறுபவர் பெயர், எண் நிரப்புங்க.');
+  const g=S.kind==='goods';
+  S.ride=await rpc('ride_create',{p:{vtype:S.v,body:goods(S.v)?S.body:'open',from_name:S.from.name,from_lat:S.from.lat,from_lng:S.from.lng,to_name:S.to.name,to_lat:S.to.lat,to_lng:S.to.lng,km:km(),price:S.price,cname:S.cname,cphone:S.cphone,item:g?S.item:'',rname:g?S.rname:'',rphone:g?S.rphone:'',helpers:g?+S.helpers:0,sched:S.sched}});
+  put('ride',S.ride);put('cname',S.cname);put('cphone',S.cphone);S.view=null;last='';scrollTo(0,0)}
+ else if(a==='choose'){if(!await rpc('ride_pick',{p_id:S.ride.id,p_secret:S.ride.secret,p_bid:+x}))throw new Error('இந்த டிரைவர் வேறு வேலையில் இருக்கிறார். வேறு ஒருவரைத் தேர்ந்தெடுங்க.')}
+ else if(a==='cancel')await rpc('ride_cancel',{p_id:S.ride.id,p_secret:S.ride.secret});
+ else if(a==='clear'){S.ride=S.view=null;put('ride',null);S.price=0;last=''}
+ else if(a==='reg'){S.reg=x==='1'}
+ else if(a==='register'){await rpc('driver_register',{p_name:S.dname,p_phone:S.dphone,p_pin:S.dpin,p_vtype:S.dv,p_body:goods(S.dv)?S.dbody:'open',p_vno:S.dno});S.reg=false;S.err='பதிவு ஆனது. PIN கொடுத்து லாகின் செய்யுங்க.'}
+ else if(a==='login'){const r=await rpc('driver_login',{p_phone:S.dphone,p_pin:S.dpin});if(r.error)throw new Error(r.error);S.token=r.token;S.dpin='';S.drv=null;last='';put('token',S.token);gps(true)}
+ else if(a==='logout'){S.token=S.drv=null;put('token',null);gps(false)}
+ else if(a==='bid')await rpc('driver_bid',{p_token:S.token,p_ride:x,p_amount:+y});
+ else if(a==='otp'){const r=await rpc('driver_otp',{p_token:S.token,p_ride:x,p_otp:S.otp});if(r!=='ok')throw new Error(r);S.otp=''}
+ else if(['admin','approve','tog','pct','save'].includes(a)){
+  let action='',p={};
+  if(a==='approve'){action='approve';p={id:x,ok:y==='1'}}
+  if(a==='tog'||a==='pct'){action='config';p={off:S.cfg.off,pct:S.cfg.pct};if(a==='tog')p.off=p.off.includes(x)?p.off.filter(v=>v!==x):[...p.off,x];else p.pct=Math.min(200,Math.max(50,p.pct+ +x))}
+  if(a==='save'){if(!S.from||!S.pname.trim())throw new Error('இடமும் பேரும் தேவை.');action='place';p={name:S.pname,lat:S.from.lat,lng:S.from.lng}}
+  const r=await rpc('admin_do',{p_pass:S.pass,p_action:action,p});if(r.error)throw new Error(r.error);S.adm=r;
+  if(action==='config')S.cfg=p;if(a==='save'){S.pname='';S.from=null;S.fromq=''}}
+ render();poll();
+}
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-a]');if(!b||S.busy)return;
+ const [a,x,y]=b.dataset.a.split(':');if(a!=='logo')S.err='';S.busy=true;
+ try{await act(a,x,y);S.busy=false}catch(er){S.busy=false;S.err=er.message==='Failed to fetch'?'இன்டர்நெட் இணைப்பைப் பாருங்க.':er.message;render()}
+});
+document.addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;S[f]=e.target.value;
+ if(f==='fromq'||f==='toq'){const k=f.slice(0,-1);if(S[k]){S[k]=null;S.price=0}search(k,e.target.value)}});
+document.addEventListener('change',e=>{const f=e.target.dataset.f;if(['helpers','dv'].includes(f)){if(f==='helpers')S.helpers=+S.helpers;S.price=0;render()}});
+if(S.token&&S.role==='c'&&!S.ride&&get('token',null))S.role='d';
+if(S.role==='d')gps(true);
+render();
+if(C.url&&C.key)rpc('get_config').then(c=>{S.cfg=c;render()}).catch(()=>{S.err='சர்வருடன் இணைக்க முடியவில்லை.';render()});
+setInterval(poll,4000);poll();
+</script>
+</body>
+</html>
